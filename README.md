@@ -33,6 +33,35 @@ NotDC is work in progress. See
 | `/dev_hdd0/data/NotDC-AW/vmu/` | VMU saves, raw 128 KB images. |
 
 
+## Atomiswave: KOF XI
+
+**Only *The King of Fighters XI* is supported.** Other Atomiswave games do not work: the loader, the cheats, the ARCADE
+page and the button labels are made for KOF XI. NotDC AW does not include the game, and it cannot read the MAME zip
+(the ROMs are encrypted). You convert your own copy on a PC, once:
+
+1. Get the MAME set `kofxi.zip` (8 files: `ax3201p01.fmem1`, `ax3201m01.mrom1` ... `ax3207m01.mrom7`).
+   The tool checks each file against the original dump.
+2. On the PC, with Python 3.7 or newer and nothing else installed:
+
+   ```sh
+   python3 tools/aw/aw_kit.py kofxi.zip -o kit
+   ```
+
+   It takes about 40 seconds. You can also pass a folder with the 8 unzipped files. `--check` only verifies the input.
+   `--verify-kit kit` checks a kit you already made.
+3. Copy the result to the PS3 (FTP or USB). It keeps the same paths as in `kit/`:
+
+   | From the PC | To the PS3 |
+   |---|---|
+   | `kit/aw/kofxi/` | `/dev_hdd0/data/NotDC-AW/aw/kofxi/` |
+   | `kit/discs/kofxi.aw` | `/dev_hdd0/data/NotDC-AW/discs/kofxi.aw` |
+
+   The kit is about 240 MB. A different data folder works with `--ps3-root`.
+4. Start NotDC AW. `KOF XI` is in the list. The Dreamcast `dc_boot.bin` is not needed for this game.
+
+The community "bilinear" fmem1 is accepted, with a warning. Any other modified set is refused. Do not share the kit or
+the zip: both contain the game.
+
 ## Game compatibility
 
 ### Check a game

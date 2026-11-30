@@ -37,6 +37,12 @@ dc_*.bin
 track*.bin
 
 *.zip
+*.dec
+*.fmem1
+*.mrom*
+*.aw
+notdc_aw_kit/
+kit/
 *.7z
 *.rar
 *.lib
