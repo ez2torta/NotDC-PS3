@@ -1,18 +1,29 @@
-# NotDC-PS3
+# NotDC AW
+
+**NotDC AW is a fork of [NotDC-PS3](https://github.com/Mayo1970/NotDC-PS3) that adds Atomiswave support to the PS3.**
+It includes a tool that converts your own ROM sets into something the PS3 can load. For now only
+**The King of Fighters XI** works, because we like that game a lot. The Dreamcast emulation underneath is the work of
+the NotDC-PS3 authors, not of this fork.
+
+### [Download the latest release](https://github.com/ez2torta/NotDC-PS3/releases/latest)
+
+To play KOF XI: install the `.pkg` from the release, then convert your own copy of the game on a PC with
+[`tools/aw/aw_kit.py`](tools/aw/aw_kit.py). The steps are in [Atomiswave: KOF XI](#atomiswave-kof-xi). The release does
+not include the game or any BIOS.
+
+---
 
 NotDC is a Sega Dreamcast emulator for the PlayStation 3. It runs as homebrew on a PS3 with CFW or HEN. It is built
 with the open-source [PSL1GHT](https://github.com/ps3dev/PSL1GHT) SDK.
 
-
-
 NotDC is work in progress. See
 [Game compatibility](#game-compatibility).
 
-> **NotDC AW is a fork of NotDC-PS3.** All of the Dreamcast emulation underneath (SH4 JIT, PVR2 on the RSX, AICA, the
-> PS3 port) is the work of the NotDC-PS3 authors and of the projects listed in [Credits](#credits). NotDC AW only adds
-> Atomiswave support and a simpler interface on top of it. Please credit them, not this fork, for the emulator.
+> **Credit.** All of the Dreamcast emulation underneath (SH4 JIT, PVR2 on the RSX, AICA, the PS3 port) is the work of
+> the NotDC-PS3 authors and of the projects listed in [Credits](#credits). NotDC AW only adds Atomiswave support and a
+> simpler interface on top of it. Please credit them, not this fork, for the emulator.
 >
-> **NotDC AW test build.** This tree builds and installs as **NotDC AW** (`NOTDCAW01`). It keeps its data in
+> **What the fork changes.** It builds and installs as **NotDC AW** (`NOTDCAW01`). It keeps its data in
 > `/dev_hdd0/data/NotDC-AW/`, so it does not overwrite the settings, logs, cheats or VMU files of a NotDC install.
 > The KOF XI Atomiswave plan is in [PLAN-KOFXI-AW.md](PLAN-KOFXI-AW.md).
 
