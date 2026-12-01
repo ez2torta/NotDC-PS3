@@ -59,8 +59,22 @@ page and the button labels are made for KOF XI. NotDC AW does not include the ga
    The kit is about 240 MB. A different data folder works with `--ps3-root`.
 4. Start NotDC AW. `KOF XI` is in the list. The Dreamcast `dc_boot.bin` is not needed for this game.
 
-The community "bilinear" fmem1 is accepted, with a warning. Any other modified set is refused. Do not share the kit or
-the zip: both contain the game.
+### Modified versions (Mad Gear, bilinear)
+
+The tool knows three versions of the program chip (`fmem1`) and recognises them by SHA-256, never by CRC32. A mod can
+keep the CRC32 of the original, so the CRC32 proves nothing.
+
+| Version | Result |
+|---|---|
+| Original MAME set | `kofxi.aw`, `ax3201p01.fmem1.dec` |
+| Mad Gear v1.1 | `kofxi_madgear_v1_1.aw`, `ax3201p01.fmem1.madgear_v1_1.dec`, own `aw_flash_madgear_v1_1.bin` |
+| Community "bilinear" | `kofxi_bilinear.aw`, `ax3201p01.fmem1.bilinear.dec`, own `aw_flash_bilinear.bin` |
+
+A modified version gets a warning and its own fmem1, descriptor and flash. The seven mask ROMs are the same for all of
+them, so you can run the tool once per zip into the same output folder. All versions then sit side by side and share
+the 224 MB of mask ROMs. Any other modified set is refused.
+
+Do not share the kit or the zips: they contain the game.
 
 ## Game compatibility
 
