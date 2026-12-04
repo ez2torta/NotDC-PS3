@@ -7,7 +7,8 @@
 bool aw_rom_open(const char* fmem1_path, const char* fs_dir,
                  const char* records0, const char* records1, const char* records2,
                  u32* out_mpr_offset, u32* out_entry);
-bool aw_rom_open_packed(const char* fmem1_path, const char* rom_dir,
+// Decrypted chips: fmem1 at 0, rom_paths[i] at cart offset rom_bases[i] (its size is the file's).
+bool aw_rom_open_packed(const char* fmem1_path, const char* const* rom_paths, const u32* rom_bases, int rom_count,
                         u32* out_mpr_offset, u32* out_entry);
 void aw_rom_close();
 u16  aw_rom_read16(u32 byte_off);

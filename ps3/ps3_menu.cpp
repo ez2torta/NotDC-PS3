@@ -24,6 +24,7 @@
 #include "ps3/ps3_aw_remap.h"
 #include "ps3/ps3_aw_mini.h"
 #include "ps3/ps3_aw_input.h"
+#include "dc/aw/aw_install.h"
 
 #define DATA_ROOT  "/dev_hdd0/data/NotDC-AW/"
 #define DISCS_ROOT DATA_ROOT "discs/"
@@ -1124,6 +1125,23 @@ static bool aw_ui()
 	return aw_active() || aw_pending() || aw_descriptor_path(selectedFilePath);
 }
 
+// The ARCADE page holds KOF XI cheats: it shows for a KOF XI descriptor only. The game= line is read once per path.
+static bool aw_kofxi_ui()
+{
+	if (aw_active() || aw_pending())
+		return strcmp(aw_game(), "kofxi") == 0;
+	static char s_path[512];
+	static bool s_kofxi;
+	if (strcmp(s_path, selectedFilePath) != 0)
+	{
+		snprintf(s_path, sizeof(s_path), "%s", selectedFilePath);
+		char game[32];
+		aw_descriptor_game(selectedFilePath, game, sizeof(game));
+		s_kofxi = strcmp(game, "kofxi") == 0;
+	}
+	return s_kofxi;
+}
+
 static bool page_dc_only(int p)
 {
 	const Option* r = s_opt_pages[p].rows;
@@ -1136,6 +1154,8 @@ static int page_rows(int p, int sel, int* rows, int* pos)
 	int n = 0;
 	*pos = 0;
 	if (!g_advanced_preset && aw_ui() && page_dc_only(p))
+		return 0;
+	if (s_opt_pages[p].rows == s_aw && aw_ui() && !aw_kofxi_ui())
 		return 0;
 	for (int i = 0; i < s_opt_pages[p].count && n < MAX_PAGE_ROWS; i++)
 		if (row_shown(&s_opt_pages[p].rows[i]))
@@ -1396,7 +1416,8 @@ static float list_max_w()
 
 // -- Screens -----------------------------------------------------------------
 
-enum Screen { SCR_BROWSER, SCR_OPTIONS, SCR_CONTROLS, SCR_LAUNCH, SCR_QUIT, SCR_NOBIOS, SCR_AWHOME, SCR_AWBTN, SCR_AWCREDITS };
+enum Screen { SCR_BROWSER, SCR_OPTIONS, SCR_CONTROLS, SCR_LAUNCH, SCR_QUIT, SCR_NOBIOS, SCR_AWHOME, SCR_AWBTN, SCR_AWCREDITS,
+              SCR_AWINSTALL };
 
 // Atomiswave home: the options and controls screens return here when the game came from it.
 static bool s_home_origin;
@@ -1541,12 +1562,14 @@ struct AwGame
 {
 	char path[512];
 	char title[64];
+	bool zip;   // a MAME zip not installed yet: picking it installs it first
 };
 
-#define MAX_AW_GAMES 8
+#define MAX_AW_GAMES 32
 static AwGame s_aw_games[MAX_AW_GAMES];
 static int s_aw_count;
 static int s_aw_sel;
+static int s_aw_top;   // first game row drawn
 
 // Name shown for a .aw: its title= line, else the file name (kofxi.aw is known).
 static void aw_game_title(AwGame* g, const char* name)
@@ -1578,22 +1601,38 @@ static void aw_scan_games()
 {
 	s_aw_count = 0;
 	s_aw_sel = 0;
+	s_aw_top = 0;
 	for (int d = 0; d < s_dev_count; d++)
 	{
 		list_directory(s_dev[d].root);
 		for (int i = 0; i < s_file_count && s_aw_count < MAX_AW_GAMES; i++)
 		{
 			const FileEntry* f = &s_files[i];
-			if (f->is_dir || !aw_descriptor_path(f->name))
+			const AwGameInfo* zip = f->is_dir ? NULL : aw_zip_game(f->name);
+			if (f->is_dir || (!aw_descriptor_path(f->name) && !zip))
 				continue;
 			bool dup = false;
 			for (int k = 0; k < s_aw_count; k++)
 				if (strcmp(s_aw_games[k].path, f->path) == 0)
 					dup = true;
+			if (zip)
+			{
+				// Installed already: its descriptor is the row.
+				char desc[512];
+				aw_install_descriptor_path(zip, DATA_ROOT, desc, sizeof(desc));
+				struct stat st;
+				if (stat(desc, &st) == 0)
+					dup = true;
+			}
 			if (dup)
 				continue;
-			snprintf(s_aw_games[s_aw_count].path, sizeof(s_aw_games[0].path), "%s", f->path);
-			aw_game_title(&s_aw_games[s_aw_count], f->name);
+			AwGame* g = &s_aw_games[s_aw_count];
+			snprintf(g->path, sizeof(g->path), "%s", f->path);
+			g->zip = zip != NULL;
+			if (zip)
+				snprintf(g->title, sizeof(g->title), "%s  [install]", aw_info_title(zip));
+			else
+				aw_game_title(g, f->name);
 			s_aw_count++;
 		}
 	}
@@ -1601,6 +1640,88 @@ static void aw_scan_games()
 		printf("[awui] game %d: '%s' %s\n", i, s_aw_games[i].title, s_aw_games[i].path);
 	printf("[credits] %s\n", aw_credit_line());
 	printf("[menu] %d Atomiswave game(s), %d device(s), pads %d\n", s_aw_count, s_dev_count, pad_count());
+}
+
+// A zip row: what to do once the install is done.
+enum AwAfter { AW_AFTER_PLAY, AW_AFTER_TEST, AW_AFTER_OPTIONS };
+static AwAfter s_aw_after;
+static int s_aw_inst_state;   // 1 running, 0 done, -1 failed
+static char s_aw_inst_title[64];
+
+static Screen aw_install_start(AwAfter after)
+{
+	const AwGame* g = &s_aw_games[s_aw_sel];
+	s_aw_after = after;
+	snprintf(s_aw_inst_title, sizeof(s_aw_inst_title), "%s", aw_info_title(aw_zip_game(g->path)));
+	printf("[awui] install %s\n", g->path);
+	s_aw_inst_state = aw_install_begin(g->path, DATA_ROOT) ? 1 : -1;
+	return SCR_AWINSTALL;
+}
+
+static void aw_home_pick();
+
+static Screen aw_install_input(u32 pressed)
+{
+	if (s_aw_inst_state == 1)
+	{
+		if (pressed & MB_CIRCLE)
+		{
+			aw_install_cancel();
+			printf("[awui] install cancelled\n");
+			return SCR_AWHOME;
+		}
+		// About 4 MB per frame: the bar moves and the pad still answers.
+		s_aw_inst_state = aw_install_step(4u << 20);
+		return SCR_AWINSTALL;
+	}
+	if (s_aw_inst_state < 0)
+		return (pressed & (MB_CROSS | MB_CIRCLE)) ? SCR_AWHOME : SCR_AWINSTALL;
+
+	// Done: the new descriptor replaces the zip row; go on as if it had been picked.
+	char desc[512];
+	snprintf(desc, sizeof(desc), "%s", aw_install_descriptor());
+	aw_scan_games();
+	for (int i = 0; i < s_aw_count; i++)
+		if (strcmp(s_aw_games[i].path, desc) == 0)
+			s_aw_sel = i;
+	aw_home_pick();
+	if (s_aw_after == AW_AFTER_TEST)
+	{
+		aw_input_test_hold(900);
+		printf("[awui] boot with TEST held (900 frames)\n");
+	}
+	if (s_aw_after == AW_AFTER_OPTIONS)
+	{
+		s_opt_page = 0;
+		s_opt_row = 0;
+		return SCR_OPTIONS;
+	}
+	return SCR_LAUNCH;
+}
+
+static void aw_install_draw()
+{
+	draw_header("NotDC AW", "INSTALL");
+	draw_row(0, false, COL_TEXT, s_aw_inst_title, NULL);
+	if (s_aw_inst_state < 0)
+	{
+		char cut[256];
+		draw_row(2, false, COL_TEXT, "The install stopped:", NULL);
+		draw_row(3, false, COL_DIM, fit(aw_install_error(), list_max_w(), cut, sizeof(cut)), NULL);
+		draw_row(5, false, COL_DIM, "Nothing was added to the game list. Your zip is not changed.", NULL);
+		draw_footer(NULL, "X/O Back");
+		return;
+	}
+	char line[160];
+	const u32 pm = aw_install_permille();
+	snprintf(line, sizeof(line), "Unpacking and decrypting the MAME set: %u.%u %%", pm / 10, pm % 10);
+	draw_row(2, false, COL_TEXT, line, NULL);
+	draw_row(3, false, COL_DIM, aw_install_status(), NULL);
+	draw_row(5, false, COL_DIM, "This happens once. The game is then in the list without [install].", NULL);
+	const float w = (float)list_max_w();
+	ps3ui_rect(s_mx, s_list_y + 7 * s_row_h, w, 6, COL_RULE);
+	ps3ui_rect(s_mx, s_list_y + 7 * s_row_h, w * (float)pm / 1000.0f, 6, COL_TEXT);
+	draw_footer(NULL, "O Cancel");
 }
 
 static void aw_home_pick()
@@ -1642,6 +1763,8 @@ static Screen aw_home_input(u32 pressed)
 			return SCR_BROWSER;
 		}
 	}
+	else if (s_aw_games[s_aw_sel].zip && (pressed & (MB_CROSS | MB_R1 | MB_START)))
+		return aw_install_start((pressed & MB_CROSS) ? AW_AFTER_PLAY : (pressed & MB_R1) ? AW_AFTER_TEST : AW_AFTER_OPTIONS);
 	else if (pressed & MB_CROSS)
 	{
 		aw_home_pick();
@@ -1680,20 +1803,34 @@ static void aw_home_draw()
 	if (s_aw_count == 0)
 	{
 		draw_row(0, false, COL_TEXT, "No Atomiswave game found.", NULL);
-		draw_row(1, false, COL_DIM, "Install the full PKG or copy kofxi.aw to NotDC-AW/discs/.", NULL);
+		draw_row(1, false, COL_DIM, "Copy a MAME Atomiswave zip (fotns.zip, kofxi.zip...) to NotDC-AW/discs/.", NULL);
 		draw_footer(NULL, "X /\\ Browse files   SELECT Quit");
 		return;
 	}
-	for (int i = 0; i < s_aw_count; i++)
-		draw_row(i, i == s_aw_sel, COL_TEXT, s_aw_games[i].title, NULL);
-	draw_row(s_aw_count, s_aw_sel >= s_aw_count, COL_DIM, aw_credits_label(), NULL);
+	// Games, then Credits, scrolled to keep the cursor on screen.
+	int vis = visible_rows() - 1;
+	if (vis < 1)
+		vis = 1;
+	if (s_aw_sel < s_aw_top)
+		s_aw_top = s_aw_sel;
+	else if (s_aw_sel >= s_aw_top + vis)
+		s_aw_top = s_aw_sel - vis + 1;
+	for (int i = s_aw_top; i <= s_aw_count && i - s_aw_top < vis; i++)
+	{
+		if (i < s_aw_count)
+			draw_row(i - s_aw_top, i == s_aw_sel, s_aw_games[i].zip ? COL_DIM : COL_TEXT, s_aw_games[i].title, NULL);
+		else
+			draw_row(i - s_aw_top, s_aw_sel >= s_aw_count, COL_DIM, aw_credits_label(), NULL);
+	}
 	if (s_aw_sel >= s_aw_count)
 	{
 		draw_footer(NULL, "X Open   /\\ Files   SELECT Quit");
 		return;
 	}
 	draw_footer(fit(s_aw_games[s_aw_sel].path, list_max_w(), cut, sizeof(cut)),
-	            "X Play   [] Buttons   R1 Test menu   START Options   /\\ Files   SELECT Quit");
+	            s_aw_games[s_aw_sel].zip
+	                ? "X Install and play   [] Buttons   START Options   /\\ Files   SELECT Quit"
+	                : "X Play   [] Buttons   R1 Test menu   START Options   /\\ Files   SELECT Quit");
 }
 
 // Puts the cursor on a shown page and row, then gives that page's shown rows. Page 0 always shows Advanced Mode.
@@ -2248,6 +2385,7 @@ int ps3_menu_run(void)
 		case SCR_AWHOME:   scr = aw_home_input(pressed);  break;
 		case SCR_AWBTN:    scr = aw_remap_input(pressed) ? SCR_AWHOME : SCR_AWBTN;  break;
 		case SCR_AWCREDITS: scr = (pressed & (MB_CIRCLE | MB_CROSS)) ? SCR_AWHOME : SCR_AWCREDITS;  break;
+		case SCR_AWINSTALL: scr = aw_install_input(pressed);  break;
 		case SCR_BROWSER:  scr = browser_input(pressed, false);  break;
 		case SCR_OPTIONS:  scr = options_input(pressed);  break;
 		case SCR_CONTROLS: scr = controls_input(pressed); break;
@@ -2267,6 +2405,7 @@ int ps3_menu_run(void)
 			case SCR_AWHOME:   aw_home_draw();  break;
 			case SCR_AWBTN:    aw_remap_draw();  break;
 			case SCR_AWCREDITS: aw_credits_draw();  break;
+			case SCR_AWINSTALL: aw_install_draw();  break;
 			case SCR_BROWSER:  browser_draw(false);  break;
 			case SCR_OPTIONS:  options_draw();  break;
 			case SCR_CONTROLS: controls_draw(); break;
@@ -2275,7 +2414,8 @@ int ps3_menu_run(void)
 			}
 			ps3ui_end();
 		}
-		usleep(16 * 1000);
+		if (scr != SCR_AWINSTALL)   // the install step is the frame's wait
+			usleep(16 * 1000);
 	}
 
 	free(s_files);

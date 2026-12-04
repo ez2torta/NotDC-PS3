@@ -4,6 +4,7 @@
 #include "ps3/ps3_aw.h"
 #include "ps3/ps3_aw_input.h"
 #include <stdio.h>
+#include <string.h>
 
 int g_aw_all_bosses;
 int g_aw_same_chars;
@@ -88,6 +89,9 @@ void aw_cheats_vblank()
 	// TEST is held for a frame count, not for pad polls: the game may take seconds to
 	// reach the routine that opens its test menu.
 	aw_input_test_tick();
+	// The addresses below are KOF XI's. In any other game they would write over its RAM.
+	if (strcmp(aw_game(), "kofxi") != 0)
+		return;
 	log_state();
 
 	write_flags(kDbgFlags0, g_aw_time_stop ? kDbgTimeStop : 0u, &s_owned0);

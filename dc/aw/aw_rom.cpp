@@ -54,9 +54,12 @@ struct PackSeg
 	FILE* file;
 };
 
+#define AW_MAX_SEGS 12
+
 static bool s_packed;
-static PackSeg s_segs[7];
-static char s_rom_dir[256];
+static PackSeg s_segs[AW_MAX_SEGS];
+static int s_seg_count;
+static u32 s_rom_size = AW_ROM_SIZE;   // packed: end of the last chip
 static u8 s_pack_buf[64 * 1024];
 static int s_pack_seg = -1;
 static u32 s_pack_off, s_pack_len;
@@ -371,7 +374,8 @@ static bool parse_epr_header(const char* fmem1_path, u32* out_mpr, u32* out_entr
 	}
 	u32 mpr = le32(hdr + 0x58);
 	u32 entry = le32(hdr + 0x64);
-	if (mpr < 0x02000000u || mpr >= AW_ROM_SIZE)
+	// 16 MB-chip games (fotns, kofnw, ...) put the MPR at 0x01000000, the 32 MB ones at 0x02000000.
+	if (mpr < AW_EPR_SIZE || mpr >= AW_ROM_SIZE)
 	{
 		printf("[awrom] bad mpr_offset %08X, using 02000000\n", mpr);
 		mpr = 0x02000000u;
@@ -386,21 +390,15 @@ static bool parse_epr_header(const char* fmem1_path, u32* out_mpr, u32* out_entr
 	return true;
 }
 
-bool aw_rom_open_packed(const char* fmem1_path, const char* rom_dir,
+bool aw_rom_open_packed(const char* fmem1_path, const char* const* rom_paths, const u32* rom_bases, int rom_count,
                         u32* out_mpr_offset, u32* out_entry)
 {
-	static const char* names[7] = {
-		"ax3201m01.mrom1.dec", "ax3202m01.mrom2.dec", "ax3203m01.mrom3.dec",
-		"ax3204m01.mrom4.dec", "ax3205m01.mrom5.dec", "ax3206m01.mrom6.dec",
-		"ax3207m01.mrom7.dec",
-	};
-	static const u32 bases[7] = {
-		0x02000000u, 0x04000000u, 0x06000000u, 0x0A000000u,
-		0x0C000000u, 0x0E000000u, 0x12000000u,
-	};
-
 	aw_rom_close();
-	copy_name(s_rom_dir, rom_dir, sizeof(s_rom_dir));
+	if (rom_count < 1 || rom_count > AW_MAX_SEGS)
+	{
+		printf("[awrom] %d mask ROMs, need 1..%d\n", rom_count, AW_MAX_SEGS);
+		return false;
+	}
 	u32 mpr = 0, entry = 0;
 	if (!parse_epr_header(fmem1_path, &mpr, &entry))
 	{
@@ -408,26 +406,40 @@ bool aw_rom_open_packed(const char* fmem1_path, const char* rom_dir,
 		return false;
 	}
 
-	for (int i = 0; i < 7; i++)
+	s_rom_size = AW_EPR_SIZE;
+	for (int i = 0; i < rom_count; i++)
 	{
-		char path[512];
-		snprintf(path, sizeof(path), "%s/%s", s_rom_dir, names[i]);
-		s_segs[i].file = fopen(path, "rb");
-		s_segs[i].base = bases[i];
-		s_segs[i].size = 0x02000000u;
-		if (!s_segs[i].file)
+		FILE* f = fopen(rom_paths[i], "rb");
+		if (!f)
 		{
-			printf("[awrom] missing packed ROM: %s\n", path);
+			printf("[awrom] missing packed ROM: %s\n", rom_paths[i]);
 			aw_rom_close();
 			return false;
 		}
+		fseek(f, 0, SEEK_END);
+		const long size = ftell(f);
+		fseek(f, 0, SEEK_SET);
+		if (size <= 0 || rom_bases[i] < AW_EPR_SIZE || (u64)rom_bases[i] + (u64)size > AW_ROM_SIZE)
+		{
+			printf("[awrom] packed ROM %s: base %08X size %ld outside the cart\n", rom_paths[i], rom_bases[i], size);
+			fclose(f);
+			aw_rom_close();
+			return false;
+		}
+		s_segs[i].file = f;
+		s_segs[i].base = rom_bases[i];
+		s_segs[i].size = (u32)size;
+		s_seg_count = i + 1;
+		if (rom_bases[i] + (u32)size > s_rom_size)
+			s_rom_size = rom_bases[i] + (u32)size;
+		printf("[awrom] ROM %08X..%08X %s\n", rom_bases[i], rom_bases[i] + (u32)size, rom_paths[i]);
 	}
 
 	s_packed = true;
 	*out_mpr_offset = mpr;
 	*out_entry = entry;
-	printf("[awrom] packed EPR %s, ROM dir %s, mpr_offset=%08X, entry=%08X\n",
-	       s_epr_path, s_rom_dir, mpr, entry);
+	printf("[awrom] packed EPR %s, %d ROMs, size %08X, mpr_offset=%08X, entry=%08X\n",
+	       s_epr_path, s_seg_count, s_rom_size, mpr, entry);
 	return true;
 }
 
@@ -445,7 +457,7 @@ void aw_rom_close()
 	}
 	s_file_index = 0xFFFFu;
 	s_file_buf_off = s_file_buf_len = 0;
-	for (int i = 0; i < 7; i++)
+	for (int i = 0; i < AW_MAX_SEGS; i++)
 	{
 		if (s_segs[i].file)
 		{
@@ -454,20 +466,22 @@ void aw_rom_close()
 		}
 	}
 	s_packed = false;
+	s_seg_count = 0;
+	s_rom_size = AW_ROM_SIZE;
 	s_pack_seg = -1;
 	s_pack_off = s_pack_len = 0;
 }
 
 u32 aw_rom_size()
 {
-	return AW_ROM_SIZE;
+	return s_packed ? s_rom_size : AW_ROM_SIZE;
 }
 
 static u32 packed_read(u32 byte_off, u8* dst, u32 len)
 {
-	byte_off %= AW_ROM_SIZE;
-	if (len > AW_ROM_SIZE - byte_off)
-		len = AW_ROM_SIZE - byte_off;
+	byte_off %= s_rom_size;
+	if (len > s_rom_size - byte_off)
+		len = s_rom_size - byte_off;
 	u32 done = 0;
 	while (done < len)
 	{
@@ -479,7 +493,7 @@ static u32 packed_read(u32 byte_off, u8* dst, u32 len)
 		}
 		else
 		{
-			for (int i = 0; i < 7; i++)
+			for (int i = 0; i < s_seg_count; i++)
 			{
 				if (!s_segs[i].file || off < s_segs[i].base || off >= s_segs[i].base + s_segs[i].size)
 					continue;
@@ -510,7 +524,7 @@ static u32 packed_read(u32 byte_off, u8* dst, u32 len)
 			}
 			if (n == 0)
 			{
-				// Gap (0x08000000..0x0A000000 and 0x10000000..0x12000000) or short file.
+				// A gap between chips (kofxi: 0x08000000..0x0A000000) or a short file.
 				memset(dst + done, 0, len - done);
 				break;
 			}
