@@ -270,7 +270,8 @@ static int entry_cmp(const void* a, const void* b)
 	return strcasecmp(x->name, y->name);
 }
 
-static void list_directory(const char* dir_path)
+// aw_zips: also keep MAME zips of known Atomiswave sets (the AW game list installs them).
+static void list_directory(const char* dir_path, bool aw_zips = false)
 {
 	s_file_count = 0;
 	if (!s_files)
@@ -307,7 +308,7 @@ static void list_directory(const char* dir_path)
 			continue;
 
 		f->is_dir = S_ISDIR(st.st_mode) != 0;
-		if (!f->is_dir && !has_disc_extension(e->d_name))
+		if (!f->is_dir && !has_disc_extension(e->d_name) && !(aw_zips && aw_zip_game(e->d_name)))
 			continue;
 
 		memcpy(f->name, e->d_name, name_len + 1);
@@ -1561,7 +1562,7 @@ static void browser_draw(bool swap)
 struct AwGame
 {
 	char path[512];
-	char title[64];
+	char title[96];
 	bool zip;   // a MAME zip not installed yet: picking it installs it first
 };
 
@@ -1604,7 +1605,7 @@ static void aw_scan_games()
 	s_aw_top = 0;
 	for (int d = 0; d < s_dev_count; d++)
 	{
-		list_directory(s_dev[d].root);
+		list_directory(s_dev[d].root, true);
 		for (int i = 0; i < s_file_count && s_aw_count < MAX_AW_GAMES; i++)
 		{
 			const FileEntry* f = &s_files[i];
@@ -1779,7 +1780,14 @@ static Screen aw_home_input(u32 pressed)
 	}
 	else if (pressed & MB_SQUARE)
 	{
-		aw_remap_open();
+		// The labels follow the selected row: a zip row by its set name, an installed one by its game= line.
+		const AwGame* g = &s_aw_games[s_aw_sel];
+		char game[32] = "";
+		if (g->zip)
+			snprintf(game, sizeof(game), "%s", aw_info_id(aw_zip_game(g->path)));
+		else
+			aw_descriptor_game(g->path, game, sizeof(game));
+		aw_remap_open(strcmp(game, "kofxi") == 0);
 		return SCR_AWBTN;
 	}
 	else if (pressed & MB_START)
@@ -1799,7 +1807,14 @@ static void aw_home_draw()
 	char cut[256];
 
 	draw_header("NotDC AW", "ATOMISWAVE");
-	ps3m_row(15, false, true, aw_credit_line(), NULL);
+	// The credit line sits at row 15 (or the last row on a short screen); the list stops
+	// one row above it and scrolls, so a long game list never covers it.
+	int credit_slot = visible_rows() - 1;
+	if (credit_slot > 15)
+		credit_slot = 15;
+	if (credit_slot < 2)
+		credit_slot = 2;
+	ps3m_row(credit_slot, false, true, aw_credit_line(), NULL);
 	if (s_aw_count == 0)
 	{
 		draw_row(0, false, COL_TEXT, "No Atomiswave game found.", NULL);
@@ -1808,7 +1823,7 @@ static void aw_home_draw()
 		return;
 	}
 	// Games, then Credits, scrolled to keep the cursor on screen.
-	int vis = visible_rows() - 1;
+	int vis = credit_slot - 1;
 	if (vis < 1)
 		vis = 1;
 	if (s_aw_sel < s_aw_top)
@@ -2227,7 +2242,7 @@ void ps3_menu_ingame(void)
 				}
 				if (a == AWM_BUTTONS)
 				{
-					aw_remap_open();
+					aw_remap_open(strcmp(aw_game(), "kofxi") == 0);
 					awm = 1;
 				}
 				else if (a == AWM_CHEATS || a == AWM_ADVANCED)
