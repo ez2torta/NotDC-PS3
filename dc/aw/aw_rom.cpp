@@ -493,40 +493,48 @@ static u32 packed_read(u32 byte_off, u8* dst, u32 len)
 		}
 		else
 		{
-			for (int i = 0; i < s_seg_count; i++)
-			{
-				if (!s_segs[i].file || off < s_segs[i].base || off >= s_segs[i].base + s_segs[i].size)
-					continue;
-				const u32 local = off - s_segs[i].base;
-				if (s_pack_seg != i || local < s_pack_off || local >= s_pack_off + s_pack_len)
+			// Chips may overlap (ggisuka: ic10 is 16 MB at 0x00800000, ic11 starts at 0x01000000). MAME loads
+			// them in order, so the later chip wins: search from the last one, and stop each copy where a
+			// later chip begins.
+			int hit = -1;
+			for (int i = s_seg_count - 1; i >= 0; i--)
+				if (s_segs[i].file && off >= s_segs[i].base && off < s_segs[i].base + s_segs[i].size)
 				{
-					s_pack_seg = i;
-					s_pack_off = local & ~(u32)(sizeof(s_pack_buf) - 1);
-					if (fseek(s_segs[i].file, (long)s_pack_off, SEEK_SET) != 0)
-					{
-						s_pack_len = 0;
-						n = 0;
-						break;
-					}
-					s_pack_len = (u32)fread(s_pack_buf, 1, sizeof(s_pack_buf), s_segs[i].file);
-					if (s_pack_len == 0)
-					{
-						n = 0;
-						break;
-					}
+					hit = i;
+					break;
 				}
+			u32 want = len - done;
+			for (int j = 0; j < s_seg_count; j++)
+				if (s_segs[j].file && j > hit && s_segs[j].base > off && s_segs[j].base - off < want)
+					want = s_segs[j].base - off;
+			if (hit < 0)
+			{
+				// A gap between chips (kofxi: 0x08000000..0x0A000000): zeros up to the next chip.
+				memset(dst + done, 0, want);
+				done += want;
+				continue;
+			}
+			const int i = hit;
+			const u32 local = off - s_segs[i].base;
+			if (s_pack_seg != i || local < s_pack_off || local >= s_pack_off + s_pack_len)
+			{
+				s_pack_seg = i;
+				s_pack_off = local & ~(u32)(sizeof(s_pack_buf) - 1);
+				s_pack_len = 0;
+				if (fseek(s_segs[i].file, (long)s_pack_off, SEEK_SET) == 0)
+					s_pack_len = (u32)fread(s_pack_buf, 1, sizeof(s_pack_buf), s_segs[i].file);
+			}
+			if (local >= s_pack_off + s_pack_len)
+			{
+				s_pack_seg = -1;   // short file: n stays 0, the rest is zeros
+			}
+			else
+			{
 				const u32 in_buf = local - s_pack_off;
 				n = s_pack_len - in_buf;
-				if (n > len - done)
-					n = len - done;
+				if (n > want)
+					n = want;
 				memcpy(dst + done, s_pack_buf + in_buf, n);
-				break;
-			}
-			if (n == 0)
-			{
-				// A gap between chips (kofxi: 0x08000000..0x0A000000) or a short file.
-				memset(dst + done, 0, len - done);
-				break;
 			}
 		}
 		if (n == 0)
