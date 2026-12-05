@@ -11,11 +11,25 @@ static const char* const k_ds3[PADBTN_COUNT] = {
 	"L1", "R1", "L2", "R2", "L3", "R3",
 };
 
-static const char* const k_ctl[AWB_COUNT] = {
+static const char* const k_ctl_kofxi[AWB_COUNT] = {
 	"A   LP  light punch", "B   LK  light kick", "C   HP  heavy punch", "D   HK  heavy kick",
 	"E   BLOWBACK", "START", "COIN  (shared credit)",
 	"UP", "DOWN", "LEFT", "RIGHT", "SERVICE", "TEST",
 };
+
+// Other games: the Atomiswave JAMMA panel. Buttons 1-5 are A C E B D; what each one does depends on the game.
+static const char* const k_ctl_jamma[AWB_COUNT] = {
+	"BUTTON 1  (A)", "BUTTON 4  (B)", "BUTTON 2  (C)", "BUTTON 5  (D)",
+	"BUTTON 3  (E)", "START", "COIN  (shared credit)",
+	"UP", "DOWN", "LEFT", "RIGHT", "SERVICE", "TEST",
+};
+
+// Page 0 row order: KOF XI A B C D E, the JAMMA panel buttons 1-5 (A C E B D).
+static const int k_rows_kofxi[AWB_COIN + 1] = { AWB_A, AWB_B, AWB_C, AWB_D, AWB_E, AWB_START, AWB_COIN };
+static const int k_rows_jamma[AWB_COIN + 1] = { AWB_A, AWB_C, AWB_E, AWB_B, AWB_D, AWB_START, AWB_COIN };
+
+static const char* const* s_ctl = k_ctl_kofxi;
+static const int* s_rows = k_rows_kofxi;
 
 static const char* const k_short[AWB_COUNT] = {
 	"A", "B", "C", "D", "E", "START", "COIN", "UP", "DOWN", "LEFT", "RIGHT", "SERVICE", "TEST",
@@ -36,21 +50,24 @@ static Cursor s_cur[2];
 static u32    s_prev[2];
 static int    s_page;
 
-void aw_remap_open()
+void aw_remap_open(bool kofxi)
 {
+	s_ctl = kofxi ? k_ctl_kofxi : k_ctl_jamma;
+	s_rows = kofxi ? k_rows_kofxi : k_rows_jamma;
 	memset(s_cur, 0, sizeof(s_cur));
 	s_page = 0;
 	// A button already held when the screen opens (the X that opened it) is not a press.
 	const int r0 = ps3m_pad_raw(0), r1 = ps3m_pad_raw(1);
 	s_prev[0] = r0 < 0 ? 0 : (u32)r0;
 	s_prev[1] = r1 < 0 ? 0 : (u32)r1;
-	printf("[awmap] open: P1 pad %s, P2 pad %s\n", r0 < 0 ? "none" : "ok", r1 < 0 ? "none" : "ok");
+	printf("[awmap] open: P1 pad %s, P2 pad %s, labels %s\n", r0 < 0 ? "none" : "ok", r1 < 0 ? "none" : "ok",
+	       kofxi ? "kofxi" : "jamma");
 }
 
 static int row_ctl(int row)
 {
 	if (s_page == 0)
-		return row <= AWB_COIN ? row : -1;
+		return row >= 0 && row <= AWB_COIN ? s_rows[row] : -1;
 	if (row >= 6)
 		return -1;
 	return AWB_UP + row;
@@ -182,7 +199,8 @@ bool aw_remap_input(u32 pressed)
 void aw_remap_draw()
 {
 	char v[2][24];
-	ps3m_header("BUTTONS", s_page == 0 ? "A-E / START / COIN" : "DIRECTIONS / TEST");
+	const bool kofxi = s_ctl == k_ctl_kofxi;
+	ps3m_header("BUTTONS", s_page == 1 ? "DIRECTIONS / TEST" : kofxi ? "A-E / START / COIN" : "1-5 / START / COIN");
 
 	const int raw0 = ps3m_pad_raw(0), raw1 = ps3m_pad_raw(1);
 	ps3m_row2(0, false, true, "", "PLAYER 1", "PLAYER 2");
@@ -192,7 +210,7 @@ void aw_remap_draw()
 	for (int i = 0; i < PAGE_ROWS; i++)
 	{
 		const int ctl = row_ctl(i);
-		const char* label = s_page == 1 && i >= 6 ? "BACK to A-E / START / COIN" : k_ctl[ctl];
+		const char* label = s_page == 1 && i >= 6 ? (kofxi ? "BACK to A-E / START / COIN" : "BACK to 1-5 / START / COIN") : s_ctl[ctl];
 		for (int p = 0; p < 2; p++)
 		{
 			Cursor* c = &s_cur[p];

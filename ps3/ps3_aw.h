@@ -11,6 +11,10 @@ inline bool aw_active() { return g_aw_active; }
 inline bool aw_pending() { return g_aw_pending; }
 
 bool aw_descriptor_path(const char* path);
+// The game= line of a descriptor ("kofxi" when it has none). false: the file cannot be read.
+bool aw_descriptor_game(const char* path, char* out, size_t out_size);
+// game= of the prepared or running descriptor. The KOF XI cheats and ARCADE page apply only to "kofxi".
+const char* aw_game();
 bool aw_prepare(const char* descriptor);
 bool aw_boot();
 void aw_shutdown();
