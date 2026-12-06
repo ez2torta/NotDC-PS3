@@ -1,0 +1,805 @@
+{
+ "_comment": [
+  "Atomiswave sets from MAME src/mame/sega/dc_atomiswave.cpp (rom_board region and key).",
+  "One table for tools/aw/aw_kit.py and, through tools/aw/gen_aw_games.py, dc/aw/aw_games.h.",
+  "offset: byte offset of the chip in the cartridge space, also the cipher's address base."
+ ],
+ "games": [
+  {
+   "id": "kofxi",
+   "title": "The King of Fighters XI",
+   "year": 2005,
+   "maker": "Sammy / SNK Playmore",
+   "key": "0xD3",
+   "chips": [
+    {
+     "name": "ax3201p01.fmem1",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "6dbdd71b",
+     "sha1": "cce3897b104f5d923d8136485fc80eb9717ff4b5"
+    },
+    {
+     "name": "ax3201m01.mrom1",
+     "offset": "0x02000000",
+     "size": "0x02000000",
+     "crc32": "7f9d6af9",
+     "sha1": "001064ad1b8c3408efe799dc766c2728dc6512a9"
+    },
+    {
+     "name": "ax3202m01.mrom2",
+     "offset": "0x04000000",
+     "size": "0x02000000",
+     "crc32": "1ae40afa",
+     "sha1": "9ee7957c86cc3a71e6971ddcd906a82c5b1e16f1"
+    },
+    {
+     "name": "ax3203m01.mrom3",
+     "offset": "0x06000000",
+     "size": "0x02000000",
+     "crc32": "8c5e3bfd",
+     "sha1": "b5443e2a1b88642cc57c5287a3122376c2d48de9"
+    },
+    {
+     "name": "ax3204m01.mrom4",
+     "offset": "0x0A000000",
+     "size": "0x02000000",
+     "crc32": "ba97f80c",
+     "sha1": "36f672fe833e13f0bab036b02c39123066327e20"
+    },
+    {
+     "name": "ax3205m01.mrom5",
+     "offset": "0x0C000000",
+     "size": "0x02000000",
+     "crc32": "3c747067",
+     "sha1": "54b7ff73d618e2e4e40c125c6cfe99016e69ad1a"
+    },
+    {
+     "name": "ax3206m01.mrom6",
+     "offset": "0x0E000000",
+     "size": "0x02000000",
+     "crc32": "cb81e5f5",
+     "sha1": "07faee02a58ac9c600ab3cdd525d22c16b35222d"
+    },
+    {
+     "name": "ax3207m01.mrom7",
+     "offset": "0x12000000",
+     "size": "0x02000000",
+     "crc32": "164f6329",
+     "sha1": "a72c8cbe4ac7b98edda3d4434f6c81a370b8c39b"
+    }
+   ]
+  },
+  {
+   "id": "kofnw",
+   "title": "The King of Fighters Neowave",
+   "year": 2004,
+   "maker": "Sammy / SNK Playmore",
+   "key": "0x99",
+   "chips": [
+    {
+     "name": "ax2201en_p01.ic18",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "27aab918",
+     "sha1": "41c5ddd8bd4c91481750606ab44aa115b5fe01d0"
+    },
+    {
+     "name": "ax2201m01.ic11",
+     "offset": "0x01000000",
+     "size": "0x01000000",
+     "crc32": "22ea665b",
+     "sha1": "292c92c9ae43eea2d1c27cedfb89c3956b8dea32"
+    },
+    {
+     "name": "ax2202m01.ic12",
+     "offset": "0x02000000",
+     "size": "0x01000000",
+     "crc32": "7fad1bea",
+     "sha1": "89f3f88af48973a4685955d86ef97a1487b8e7a8"
+    },
+    {
+     "name": "ax2203m01.ic13",
+     "offset": "0x03000000",
+     "size": "0x01000000",
+     "crc32": "78986ca4",
+     "sha1": "5a6c8c12955573f33361d2c6f20f85de35ac7bae"
+    },
+    {
+     "name": "ax2204m01.ic14",
+     "offset": "0x04000000",
+     "size": "0x01000000",
+     "crc32": "6ffbeb04",
+     "sha1": "975062cf364589dbdd5c5cb5ca945f76d87fc120"
+    },
+    {
+     "name": "ax2205m01.ic15",
+     "offset": "0x05000000",
+     "size": "0x01000000",
+     "crc32": "2851b791",
+     "sha1": "566ef95ea066b7bf548986085670242be217befc"
+    },
+    {
+     "name": "ax2206m01.ic16",
+     "offset": "0x06000000",
+     "size": "0x01000000",
+     "crc32": "e53eb965",
+     "sha1": "f50cd53a5859f081d8a278d24a519c9d9b49ab96"
+    }
+   ]
+  },
+  {
+   "id": "ngbc",
+   "title": "NeoGeo Battle Coliseum",
+   "year": 2005,
+   "maker": "Sammy / SNK Playmore",
+   "key": "0xA0",
+   "chips": [
+    {
+     "name": "ax3301en_p01.fmem1",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "f7e24e67",
+     "sha1": "8eef26d44b294faa509304b1b04f4d801337bc99"
+    },
+    {
+     "name": "ax3301m01.mrom1",
+     "offset": "0x02000000",
+     "size": "0x02000000",
+     "crc32": "e6013de9",
+     "sha1": "ccbc7c2e76153348646d75938d5c008dc80df17d"
+    },
+    {
+     "name": "ax3302m01.mrom2",
+     "offset": "0x04000000",
+     "size": "0x02000000",
+     "crc32": "f7cfef6c",
+     "sha1": "c9e6231499a9c9c8650d9e61f34ff1fcce8d442c"
+    },
+    {
+     "name": "ax3303m01.mrom3",
+     "offset": "0x06000000",
+     "size": "0x02000000",
+     "crc32": "0cdf8647",
+     "sha1": "0423f96842bef2c2ff454318dc6960b5052c0551"
+    },
+    {
+     "name": "ax3304m01.mrom4",
+     "offset": "0x0A000000",
+     "size": "0x02000000",
+     "crc32": "2f031db0",
+     "sha1": "3214735f04fadf160137f0585bfc1a27eeecfac6"
+    },
+    {
+     "name": "ax3305m01.mrom5",
+     "offset": "0x0C000000",
+     "size": "0x02000000",
+     "crc32": "f6668aaa",
+     "sha1": "6a78f8f0c7d7a71854ff87329290d38970cfb476"
+    },
+    {
+     "name": "ax3306m01.mrom6",
+     "offset": "0x0E000000",
+     "size": "0x02000000",
+     "crc32": "5cf32fbd",
+     "sha1": "b6ae0abe5791b3d6f8db07b8c8ca22219a153801"
+    },
+    {
+     "name": "ax3307m01.mrom7",
+     "offset": "0x12000000",
+     "size": "0x02000000",
+     "crc32": "26d9da53",
+     "sha1": "0015b4be670005a451274de68279b4302fc42a97"
+    }
+   ]
+  },
+  {
+   "id": "samsptk",
+   "title": "Samurai Spirits Tenkaichi Kenkakuden (Samurai Shodown VI)",
+   "year": 2005,
+   "maker": "Sammy / SNK Playmore",
+   "key": "0x1D",
+   "chips": [
+    {
+     "name": "ax2901p01.fmem1",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "58e0030b",
+     "sha1": "ed8a66833beeb56d83770123eff28df0f25221d1"
+    },
+    {
+     "name": "ax2901m01.mrom1",
+     "offset": "0x02000000",
+     "size": "0x02000000",
+     "crc32": "dbbbd90d",
+     "sha1": "102ee0b249a3e0ca2f659b6c515816c522ad78d0"
+    },
+    {
+     "name": "ax2902m01.mrom2",
+     "offset": "0x04000000",
+     "size": "0x02000000",
+     "crc32": "a3bd7890",
+     "sha1": "9b8d934d6ebc3ef688cd8a6de47657a0663fea10"
+    },
+    {
+     "name": "ax2903m01.mrom3",
+     "offset": "0x06000000",
+     "size": "0x02000000",
+     "crc32": "56f50fdd",
+     "sha1": "8a5a4a99108c0279056998046c7b332e80121dee"
+    },
+    {
+     "name": "ax2904m01.mrom4",
+     "offset": "0x0A000000",
+     "size": "0x02000000",
+     "crc32": "8a3ae175",
+     "sha1": "966f527a92e24c8eb770344697f2edf6140cf971"
+    },
+    {
+     "name": "ax2905m01.mrom5",
+     "offset": "0x0C000000",
+     "size": "0x02000000",
+     "crc32": "429877ba",
+     "sha1": "88e1f3bc682b18d331e328ef8754065109cf9bda"
+    },
+    {
+     "name": "ax2906m01.mrom6",
+     "offset": "0x0E000000",
+     "size": "0x02000000",
+     "crc32": "cb95298d",
+     "sha1": "5fb5d5a0d6801df61101a1b23de0c14ff29ef654"
+    },
+    {
+     "name": "ax2907m01.mrom7",
+     "offset": "0x12000000",
+     "size": "0x02000000",
+     "crc32": "48015081",
+     "sha1": "3c0a0a6dc9ab7bf889579477699e612c3092f9bf"
+    }
+   ]
+  },
+  {
+   "id": "mslug6",
+   "title": "Metal Slug 6",
+   "year": 2006,
+   "maker": "Sega / SNK Playmore",
+   "key": "0x82",
+   "chips": [
+    {
+     "name": "ax3001p01.fmem1",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "af67dbce",
+     "sha1": "5aba108caf3e4ced6994bc26e752d4e225c231e8"
+    },
+    {
+     "name": "ax3001m01.mrom1",
+     "offset": "0x02000000",
+     "size": "0x02000000",
+     "crc32": "e56417ee",
+     "sha1": "27692ad5c1093aff0973d2aafd01a5e30c7bfbbe"
+    },
+    {
+     "name": "ax3002m01.mrom2",
+     "offset": "0x04000000",
+     "size": "0x02000000",
+     "crc32": "1be3bbc1",
+     "sha1": "d75ce5c855c9c4eeacdbf84d440c73a94de060fe"
+    },
+    {
+     "name": "ax3003m01.mrom3",
+     "offset": "0x06000000",
+     "size": "0x02000000",
+     "crc32": "4fe37370",
+     "sha1": "85d51db94c3e34265e37b636d6545ed2801ba5a6"
+    },
+    {
+     "name": "ax3004m01.mrom4",
+     "offset": "0x0A000000",
+     "size": "0x02000000",
+     "crc32": "2f4c4c6f",
+     "sha1": "5815c28fdaf0429003986e725c0015fe4c08721f"
+    }
+   ]
+  },
+  {
+   "id": "fotns",
+   "title": "Fist of the North Star",
+   "year": 2005,
+   "maker": "Arc System Works / Sega",
+   "key": "0xC2",
+   "chips": [
+    {
+     "name": "ax1901p01.ic18",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "a06998b0",
+     "sha1": "d617691db5170f6db176e40fc732966d523fd8cf"
+    },
+    {
+     "name": "ax1901m01.ic11",
+     "offset": "0x01000000",
+     "size": "0x01000000",
+     "crc32": "ff5a1642",
+     "sha1": "49cefcce173f9a811fe9c0c07bee53aeba2bc3a8"
+    },
+    {
+     "name": "ax1902m01.ic12",
+     "offset": "0x02000000",
+     "size": "0x01000000",
+     "crc32": "d9aae8a9",
+     "sha1": "bf87034088be0847b6e297b7665e0ea4d8cba631"
+    },
+    {
+     "name": "ax1903m01.ic13",
+     "offset": "0x03000000",
+     "size": "0x01000000",
+     "crc32": "1711b23d",
+     "sha1": "ab628b2ec678839c75245e245297818ef1592d3b"
+    },
+    {
+     "name": "ax1904m01.ic14",
+     "offset": "0x04000000",
+     "size": "0x01000000",
+     "crc32": "443bfb26",
+     "sha1": "6f7751afa0ca55dd0679758b27bed92b31c1b050"
+    },
+    {
+     "name": "ax1905m01.ic15",
+     "offset": "0x05000000",
+     "size": "0x01000000",
+     "crc32": "eb1cada0",
+     "sha1": "459d21d622c72606f1d3095e8a25b6c4adccf8ab"
+    },
+    {
+     "name": "ax1906m01.ic16",
+     "offset": "0x06000000",
+     "size": "0x01000000",
+     "crc32": "fe6da168",
+     "sha1": "d4ab6443383469bb5a4337005de917627a2e21cc"
+    },
+    {
+     "name": "ax1907m01.ic17",
+     "offset": "0x07000000",
+     "size": "0x01000000",
+     "crc32": "9d3a0520",
+     "sha1": "78583fd171b34439f77a04a97ebe3c9d1bab61cc"
+    }
+   ]
+  },
+  {
+   "id": "rumblef",
+   "title": "The Rumble Fish",
+   "year": 2004,
+   "maker": "Sammy / Dimps",
+   "key": "0xAA",
+   "chips": [
+    {
+     "name": "ax1801p01.ic18",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "2f7fb163",
+     "sha1": "bf819d798d9a3a7bc754e111a3f53b9db6d6042a"
+    },
+    {
+     "name": "ax1801m01.ic11",
+     "offset": "0x01000000",
+     "size": "0x01000000",
+     "crc32": "c38aa61c",
+     "sha1": "e2f688a0aa8b0119f5fd3d53c8904e035d43a4b1"
+    },
+    {
+     "name": "ax1802m01.ic12",
+     "offset": "0x02000000",
+     "size": "0x01000000",
+     "crc32": "72e0ebc8",
+     "sha1": "e85300a405ea14c4c9d857eb9685c93faaca1d56"
+    },
+    {
+     "name": "ax1803m01.ic13",
+     "offset": "0x03000000",
+     "size": "0x01000000",
+     "crc32": "d0f59d98",
+     "sha1": "b854796087e9f76a13a21da8249f7224e451e129"
+    },
+    {
+     "name": "ax1804m01.ic14",
+     "offset": "0x04000000",
+     "size": "0x01000000",
+     "crc32": "15595cba",
+     "sha1": "8dd06d1f986cd21a58d20b662b11ed7ba8a6ff7a"
+    },
+    {
+     "name": "ax1805m01.ic15",
+     "offset": "0x05000000",
+     "size": "0x01000000",
+     "crc32": "3d3f8e0d",
+     "sha1": "364a0bda890722b9fb72171f96c742b8f3fef23e"
+    },
+    {
+     "name": "ax1806m01.ic16",
+     "offset": "0x06000000",
+     "size": "0x01000000",
+     "crc32": "ac2751bb",
+     "sha1": "5070fa12bf109ab87e8f7ea46ac4ae78a73105da"
+    },
+    {
+     "name": "ax1807m01.ic17",
+     "offset": "0x07000000",
+     "size": "0x01000000",
+     "crc32": "3b2fbdb0",
+     "sha1": "f9f7e06785d3a07282247aaedd9999aa7c2670b9"
+    }
+   ]
+  },
+  {
+   "id": "rumblef2",
+   "title": "The Rumble Fish 2",
+   "year": 2005,
+   "maker": "Sammy / Dimps",
+   "key": "0x07",
+   "chips": [
+    {
+     "name": "ax3401p01.fmem1",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "a33601cf",
+     "sha1": "2dd60a9c3a2517f2257ab69288fa95645de133fa"
+    },
+    {
+     "name": "ax3401m01.mrom1",
+     "offset": "0x02000000",
+     "size": "0x02000000",
+     "crc32": "60894d4c",
+     "sha1": "5b21af3c7c82d4d64bfd8498c26283111ada1298"
+    },
+    {
+     "name": "ax3402m01.mrom2",
+     "offset": "0x04000000",
+     "size": "0x02000000",
+     "crc32": "e4224cc9",
+     "sha1": "dcab06fcf48cda286f93d2b37f03a83abf3230cb"
+    },
+    {
+     "name": "ax3403m01.mrom3",
+     "offset": "0x06000000",
+     "size": "0x02000000",
+     "crc32": "081c0edb",
+     "sha1": "63a3f1b5f9d7ca4367868c492236406f23996cc3"
+    },
+    {
+     "name": "ax3404m01.mrom4",
+     "offset": "0x0A000000",
+     "size": "0x02000000",
+     "crc32": "a426b443",
+     "sha1": "617aab42e432a80b0663281fb7faa6c14ef4f149"
+    },
+    {
+     "name": "ax3405m01.mrom5",
+     "offset": "0x0C000000",
+     "size": "0x02000000",
+     "crc32": "4766ce56",
+     "sha1": "349b82013a75905ae5520b14a87702c9038a5def"
+    }
+   ]
+  },
+  {
+   "id": "demofist",
+   "title": "Demolish Fist",
+   "year": 2003,
+   "maker": "Polygon Magic / Dimps",
+   "key": "0x90",
+   "chips": [
+    {
+     "name": "ax0601p01.ic18",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "0efb38ad",
+     "sha1": "9400e37efe3e936474d74400ebdf28ad0869b67b"
+    },
+    {
+     "name": "ax0601m01.ic11",
+     "offset": "0x01000000",
+     "size": "0x01000000",
+     "crc32": "12fda2c7",
+     "sha1": "3afbac221ffe249386e4cb50b4edd013d9a40062"
+    },
+    {
+     "name": "ax0602m01.ic12",
+     "offset": "0x02000000",
+     "size": "0x01000000",
+     "crc32": "aea61fdf",
+     "sha1": "0a088848bbf7a47df8b44b69bf72ed0d4a1088f8"
+    },
+    {
+     "name": "ax0603m01.ic13",
+     "offset": "0x03000000",
+     "size": "0x01000000",
+     "crc32": "d5879d35",
+     "sha1": "977cd3b373c6f94eb21ffb24ff564971d3d633e5"
+    },
+    {
+     "name": "ax0604m01.ic14",
+     "offset": "0x04000000",
+     "size": "0x01000000",
+     "crc32": "a7b09048",
+     "sha1": "229fa2332b58fec2a712c3ebd672662f35a9485a"
+    },
+    {
+     "name": "ax0605m01.ic15",
+     "offset": "0x05000000",
+     "size": "0x01000000",
+     "crc32": "18d8437e",
+     "sha1": "fe2e189e40a89141335e754268d29d46e3eb3bb8"
+    },
+    {
+     "name": "ax0606m01.ic16",
+     "offset": "0x06000000",
+     "size": "0x01000000",
+     "crc32": "42c81617",
+     "sha1": "1cc686af5e3fc56143836e3dcc0067893f82fcf9"
+    },
+    {
+     "name": "ax0607m01.ic17",
+     "offset": "0x07000000",
+     "size": "0x01000000",
+     "crc32": "96e5aa84",
+     "sha1": "e9841f550f2ef409d97004542bcadabb6b9e84af"
+    }
+   ]
+  },
+  {
+   "id": "ggx15",
+   "title": "Guilty Gear X ver. 1.5",
+   "year": 2003,
+   "maker": "Arc System Works / Sammy",
+   "key": "0xC9",
+   "chips": [
+    {
+     "name": "ax0801p01.ic18",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "d920c6bb",
+     "sha1": "ab34bbef3c71396447bc5322d8e8786041fc832a"
+    },
+    {
+     "name": "ax0801m01.ic11",
+     "offset": "0x01000000",
+     "size": "0x01000000",
+     "crc32": "61879b2d",
+     "sha1": "9592fbd979cef9d8f465cd92d0f00b9c13ecf7ba"
+    },
+    {
+     "name": "ax0802m01.ic12",
+     "offset": "0x02000000",
+     "size": "0x01000000",
+     "crc32": "c0ff124d",
+     "sha1": "dd403d10de2f097fbaa6b93bc311e2b9e893828d"
+    },
+    {
+     "name": "ax0803m01.ic13",
+     "offset": "0x03000000",
+     "size": "0x01000000",
+     "crc32": "4400c89a",
+     "sha1": "4e13536c01103ecfbfc9e3e33746ceae7a91a520"
+    },
+    {
+     "name": "ax0804m01.ic14",
+     "offset": "0x04000000",
+     "size": "0x01000000",
+     "crc32": "70f58ab4",
+     "sha1": "cd2def19bbad945c87567f8d28f3a2a179a7f7f6"
+    },
+    {
+     "name": "ax0805m01.ic15",
+     "offset": "0x05000000",
+     "size": "0x01000000",
+     "crc32": "72740e45",
+     "sha1": "646eded89f10008c9176cd6772a8ac9d1bf4271a"
+    },
+    {
+     "name": "ax0806m01.ic16",
+     "offset": "0x06000000",
+     "size": "0x01000000",
+     "crc32": "3bf8ecba",
+     "sha1": "43e7fbf21d8ee60bab72ce558640730fd9c3e3b8"
+    },
+    {
+     "name": "ax0807m01.ic17",
+     "offset": "0x07000000",
+     "size": "0x01000000",
+     "crc32": "e397dd79",
+     "sha1": "5fec32dc19dd71ef0d451f8058186f998015723b"
+    }
+   ]
+  },
+  {
+   "id": "ggisuka",
+   "title": "Guilty Gear Isuka",
+   "year": 2004,
+   "maker": "Arc System Works / Sammy",
+   "key": "0xED",
+   "chips": [
+    {
+     "name": "ax1201p01.ic18",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "0a78d52c",
+     "sha1": "e9006dc43cd11d5ba49a092a1dff31dc10700c28"
+    },
+    {
+     "name": "ax1201m01.ic10",
+     "offset": "0x00800000",
+     "size": "0x01000000",
+     "crc32": "df96ce30",
+     "sha1": "25a9f743b1c2b11896d0c7a2dc1c198fc977aaca"
+    },
+    {
+     "name": "ax1202m01.ic11",
+     "offset": "0x01000000",
+     "size": "0x01000000",
+     "crc32": "dfc6fd67",
+     "sha1": "f9d35b18a03d22f70feda42d314b0f9dd54eea55"
+    },
+    {
+     "name": "ax1203m01.ic12",
+     "offset": "0x02000000",
+     "size": "0x01000000",
+     "crc32": "bf623df9",
+     "sha1": "8b9a8e8100ff6d2ce9a982ab8eb1d542f1c7af03"
+    },
+    {
+     "name": "ax1204m01.ic13",
+     "offset": "0x03000000",
+     "size": "0x01000000",
+     "crc32": "c80c3930",
+     "sha1": "5c39fde36e2ebbfe72967d7d0202eb454a8d3bbe"
+    },
+    {
+     "name": "ax1205m01.ic14",
+     "offset": "0x04000000",
+     "size": "0x01000000",
+     "crc32": "e99a269d",
+     "sha1": "a52148b82b0338b8bad8b52985302eaf81a4cfde"
+    },
+    {
+     "name": "ax1206m01.ic15",
+     "offset": "0x05000000",
+     "size": "0x01000000",
+     "crc32": "807ab795",
+     "sha1": "17c86b1a56333c05b68ff84f83e964d013c1819c"
+    },
+    {
+     "name": "ax1207m01.ic16",
+     "offset": "0x06000000",
+     "size": "0x01000000",
+     "crc32": "6636d1b8",
+     "sha1": "9bd8fc114557f6fbe772f85eeb246f7336d4255e"
+    },
+    {
+     "name": "ax1208m01.ic17",
+     "offset": "0x07000000",
+     "size": "0x01000000",
+     "crc32": "38bda476",
+     "sha1": "0234a6f5fbaf5e958b3ba0db311dff157f80addc"
+    }
+   ]
+  },
+  {
+   "id": "kov7sprt",
+   "title": "Knights of Valour - The Seven Spirits",
+   "year": 2003,
+   "maker": "IGS / Sammy",
+   "key": "0x35",
+   "chips": [
+    {
+     "name": "ax1301p01.ic18",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "6833a334",
+     "sha1": "646aaa578e09ad23bc9c7f4fbdfb3c1486916fd3"
+    },
+    {
+     "name": "ax1301m01.ic11",
+     "offset": "0x01000000",
+     "size": "0x01000000",
+     "crc32": "58ae7ca1",
+     "sha1": "e91975697b797ea05488ace649cbb9964b4cd500"
+    },
+    {
+     "name": "ax1301m02.ic12",
+     "offset": "0x02000000",
+     "size": "0x01000000",
+     "crc32": "871ea03f",
+     "sha1": "6806910832ca271a9240aca8e91279556e5b0cb7"
+    },
+    {
+     "name": "ax1301m03.ic13",
+     "offset": "0x03000000",
+     "size": "0x01000000",
+     "crc32": "abc328bc",
+     "sha1": "d9271d4e5abe76d31de0f60a5c106260338d42e9"
+    },
+    {
+     "name": "ax1301m04.ic14",
+     "offset": "0x04000000",
+     "size": "0x01000000",
+     "crc32": "25a176d1",
+     "sha1": "6d815bf6acb645fead060733660e24fb0d44282d"
+    },
+    {
+     "name": "ax1301m05.ic15",
+     "offset": "0x05000000",
+     "size": "0x01000000",
+     "crc32": "e6573a93",
+     "sha1": "0666e52d0088263f28938e4c8aae201e604ec1f2"
+    },
+    {
+     "name": "ax1301m06.ic16",
+     "offset": "0x06000000",
+     "size": "0x01000000",
+     "crc32": "cb8cacb4",
+     "sha1": "5d008e8a934451b9bfa33fedfd492c86d9226ef5"
+    },
+    {
+     "name": "ax1301m07.ic17",
+     "offset": "0x07000000",
+     "size": "0x01000000",
+     "crc32": "0ca92213",
+     "sha1": "115c50fa55e6de3439de23e74621695510c6a7ba"
+    }
+   ]
+  },
+  {
+   "id": "dolphin",
+   "title": "Dolphin Blue",
+   "year": 2003,
+   "maker": "Sammy",
+   "key": "0x40",
+   "chips": [
+    {
+     "name": "ax0401p01.ic18",
+     "offset": "0x00000000",
+     "size": "0x00800000",
+     "crc32": "195d6328",
+     "sha1": "cf3b5699f81235919dd3b1974d2ecb0376cb4552"
+    },
+    {
+     "name": "ax0401m01.ic11",
+     "offset": "0x01000000",
+     "size": "0x01000000",
+     "crc32": "5e5dca57",
+     "sha1": "e0623c84f66cada37d4c9399a7a8fc6866933144"
+    },
+    {
+     "name": "ax0402m01.ic12",
+     "offset": "0x02000000",
+     "size": "0x01000000",
+     "crc32": "77dd4771",
+     "sha1": "dcd23b8ddc82eab2f325266ffd7ed3fbc1bcdf71"
+    },
+    {
+     "name": "ax0403m01.ic13",
+     "offset": "0x03000000",
+     "size": "0x01000000",
+     "crc32": "911d0674",
+     "sha1": "eec35badcfbfe412b7104a86c2111f5a1b5fb5cd"
+    },
+    {
+     "name": "ax0404m01.ic14",
+     "offset": "0x04000000",
+     "size": "0x01000000",
+     "crc32": "f82a4ca3",
+     "sha1": "da686d86e176a9f24874d2916b1932f03a99a52d"
+    },
+    {
+     "name": "ax0405m01.ic15",
+     "offset": "0x05000000",
+     "size": "0x01000000",
+     "crc32": "b88298d7",
+     "sha1": "490c3ec471018895b7268ee33498dddaccbbfd5a"
+    }
+   ]
+  }
+ ]
+}

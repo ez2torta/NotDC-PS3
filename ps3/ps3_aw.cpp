@@ -24,6 +24,22 @@ static char s_rom_dir[512];
 static char s_flash[512];
 static bool s_packed;
 
+// Mask ROMs of a packed descriptor: one rom=<path> <hex cart offset> line each. A descriptor without rom= lines
+// is a KOF XI kit made before them: its seven mrom files in rom_dir at the KOF XI offsets.
+#define AW_DESC_ROMS 12
+static char s_rom_path[AW_DESC_ROMS][512];
+static u32 s_rom_base[AW_DESC_ROMS];
+static int s_rom_count;
+static char s_game[32];   // game= line; "kofxi" when missing (descriptors made before it are all KOF XI)
+
+static const char* const k_kofxi_mrom[7] = {
+	"ax3201m01.mrom1.dec", "ax3202m01.mrom2.dec", "ax3203m01.mrom3.dec", "ax3204m01.mrom4.dec",
+	"ax3205m01.mrom5.dec", "ax3206m01.mrom6.dec", "ax3207m01.mrom7.dec",
+};
+static const u32 k_kofxi_base[7] = {
+	0x02000000u, 0x04000000u, 0x06000000u, 0x0A000000u, 0x0C000000u, 0x0E000000u, 0x12000000u,
+};
+
 void aw_trace(const char* fmt, ...)
 {
 	char buf[512];
@@ -105,6 +121,31 @@ bool aw_descriptor_path(const char* path)
 	return ends_with_aw(path);
 }
 
+bool aw_descriptor_game(const char* path, char* out, size_t out_size)
+{
+	snprintf(out, out_size, "kofxi");
+	FILE* f = fopen(path, "rb");
+	if (!f)
+		return false;
+	char line[256];
+	while (fgets(line, sizeof(line), f))
+	{
+		char* t = trim(line);
+		if (strncmp(t, "game=", 5) == 0)
+		{
+			snprintf(out, out_size, "%s", trim(t + 5));
+			break;
+		}
+	}
+	fclose(f);
+	return true;
+}
+
+const char* aw_game()
+{
+	return s_game;
+}
+
 bool aw_prepare(const char* descriptor)
 {
 	aw_trace("[aw] prepare %s", descriptor);
@@ -119,6 +160,8 @@ bool aw_prepare(const char* descriptor)
 	char dir[512];
 	set_defaults(descriptor, dir, sizeof(dir));
 	s_packed = false;
+	s_rom_count = 0;
+	snprintf(s_game, sizeof(s_game), "kofxi");
 
 	char line[768];
 	while (fgets(line, sizeof(line), f))
@@ -150,8 +193,30 @@ bool aw_prepare(const char* descriptor)
 			s_packed = (strcmp(value, "packed") == 0);
 		else if (strcmp(key, "flash") == 0)
 			resolve(dir, value, s_flash, sizeof(s_flash));
+		else if (strcmp(key, "game") == 0)
+			snprintf(s_game, sizeof(s_game), "%s", value);
+		else if (strcmp(key, "rom") == 0 && s_rom_count < AW_DESC_ROMS)
+		{
+			// <path> <offset>: the offset is the last word, so the path may hold spaces.
+			char* sp = strrchr(value, ' ');
+			if (!sp)
+				continue;
+			*sp = 0;
+			s_rom_base[s_rom_count] = (u32)strtoul(sp + 1, NULL, 16);
+			resolve(dir, trim(value), s_rom_path[s_rom_count], sizeof(s_rom_path[0]));
+			s_rom_count++;
+		}
 	}
 	fclose(f);
+	if (s_packed && s_rom_count == 0)
+	{
+		for (int i = 0; i < 7; i++)
+		{
+			snprintf(s_rom_path[i], sizeof(s_rom_path[i]), "%s/%s", s_rom_dir, k_kofxi_mrom[i]);
+			s_rom_base[i] = k_kofxi_base[i];
+		}
+		s_rom_count = 7;
+	}
 
 	FILE* epr = fopen(s_fmem1, "rb");
 	if (!epr)
@@ -164,15 +229,16 @@ bool aw_prepare(const char* descriptor)
 
 	if (s_packed)
 	{
-		char rom1[768];
-		snprintf(rom1, sizeof(rom1), "%s/ax3201m01.mrom1.dec", s_rom_dir);
-		FILE* rf = fopen(rom1, "rb");
-		if (!rf)
+		for (int i = 0; i < s_rom_count; i++)
 		{
-			printf("[aw] missing packed ROM: %s\n", rom1);
-			return false;
+			FILE* rf = fopen(s_rom_path[i], "rb");
+			if (!rf)
+			{
+				printf("[aw] missing packed ROM: %s\n", s_rom_path[i]);
+				return false;
+			}
+			fclose(rf);
 		}
-		fclose(rf);
 	}
 	else
 	{
@@ -189,6 +255,7 @@ bool aw_prepare(const char* descriptor)
 
 	g_aw_pending = true;
 	aw_trace("[aw] ready mode=%s", s_packed ? "packed" : "fs");
+	printf("[aw] game %s, %d mask ROMs\n", s_game, s_rom_count);
 	printf("[aw] descriptor %s\n[aw] mode %s\n[aw] fmem1 %s\n[aw] fs %s\n[aw] rom_dir %s\n"
 	       "[aw] records %s %s %s\n[aw] flash %s\n",
 	       descriptor, s_packed ? "packed" : "fs", s_fmem1, s_fs, s_rom_dir,
@@ -216,6 +283,15 @@ static void ensure_flash_dir()
 	mkdir("/dev_hdd0/data/NotDC-AW", 0777);
 	mkdir("/dev_hdd0/data/NotDC-AW/aw", 0777);
 	mkdir("/dev_hdd0/data/NotDC-AW/aw/kofxi", 0777);
+	// The flash file's own folder (aw/<game>/ for an installed zip).
+	char dir[512];
+	snprintf(dir, sizeof(dir), "%s", s_flash);
+	char* slash = strrchr(dir, '/');
+	if (slash && slash != dir)
+	{
+		*slash = 0;
+		mkdir(dir, 0777);
+	}
 }
 
 bool aw_boot()
@@ -229,7 +305,10 @@ bool aw_boot()
 	u32 mpr = 0, entry = 0;
 	if (s_packed)
 	{
-		if (!aw_rom_open_packed(s_fmem1, s_rom_dir, &mpr, &entry))
+		const char* paths[AW_DESC_ROMS];
+		for (int i = 0; i < s_rom_count; i++)
+			paths[i] = s_rom_path[i];
+		if (!aw_rom_open_packed(s_fmem1, paths, s_rom_base, s_rom_count, &mpr, &entry))
 			return false;
 	}
 	else if (!aw_rom_open(s_fmem1, s_fs, s_records[0], s_records[1], s_records[2], &mpr, &entry))

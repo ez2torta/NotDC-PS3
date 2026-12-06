@@ -1,27 +1,30 @@
 #!/usr/bin/env python3
-"""Build the NotDC AW kit for an Atomiswave game from your own ROM set.
+"""Build the NotDC AW kit for an Atomiswave game from your own MAME ROM set, on a PC.
 
-NotDC AW cannot read the encrypted MAME zip. This tool does the conversion on a PC:
+NotDC AW can also do this itself: copy the MAME zip to NotDC-AW/discs/ and pick it in the game list.
+Use this tool when you prefer the PC, or for a modified KOF XI program chip (Mad Gear, bilinear), which the
+console refuses.
 
-    kofxi.zip (MAME set)  ->  verify  ->  decrypt  ->  <out>/aw/<game>/roms/*.dec
-                                                   +   <out>/discs/<game>.aw
+    <set>.zip (MAME)  ->  verify  ->  decrypt  ->  <out>/aw/<set>/roms/*.dec
+                                               +   <out>/discs/<set>.aw
 
 Then copy <out>/aw and <out>/discs into /dev_hdd0/data/NotDC-AW/ on the PS3.
 
 Needs Python 3.7+ and nothing else. It does not download anything, does not
 include any ROM, and does not modify the input files.
 
-    python3 tools/aw/aw_kit.py kofxi.zip -o kit
-    python3 tools/aw/aw_kit.py roms/            -o kit      (folder with the 8 files)
+    python3 tools/aw/aw_kit.py fotns.zip -o kit
+    python3 tools/aw/aw_kit.py roms/            -o kit      (folder with the unzipped chips)
     python3 tools/aw/aw_kit.py kofxi.zip --check             (verify only)
     python3 tools/aw/aw_kit.py --verify-kit kit               (verify an existing kit)
+    python3 tools/aw/aw_kit.py --list                         (supported sets)
 
-Supported games: see GAMES below (today only KOF XI, MAME set "kofxi").
+The supported sets, their keys and chips come from aw_games.json (from MAME dc_atomiswave.cpp), which must
+sit next to this file. Each encrypted chip is checked against the SHA-1 of the MAME dump, never only the CRC32:
+a modified file can be padded to keep the CRC32 of the original.
 
-Known modified fmem1 files (see KOFXI_VARIANTS) are accepted with a warning. They are
-recognised by SHA-256, never by CRC32: a modified file can be padded to keep the CRC32 of
-the original, so the CRC32 proves nothing. A variant gets its own fmem1 and its own .aw
-descriptor and shares the mask ROMs with the original kit, so both can live side by side.
+Known modified KOF XI fmem1 files (see KOFXI_VARIANTS) are accepted with a warning. A variant gets its own
+fmem1 and its own .aw descriptor and shares the mask ROMs with the original kit, so both can live side by side.
 
 The cipher is the Atomiswave cartridge cipher, ported from Flycast
 (awcartridge.cpp), which took it from MAME. BSD-3-Clause, original code by
@@ -30,6 +33,7 @@ Olivier Galibert and Andreas Naive.
 
 import argparse
 import hashlib
+import json
 import os
 import sys
 import zipfile
@@ -38,13 +42,15 @@ from array import array
 from collections import namedtuple
 
 # name, byte offset of the chip in the cartridge address space, size, CRC32 of the
-# encrypted file, SHA-256 of the decrypted file.
+# encrypted file, SHA-256 of the encrypted file, SHA-256 of the decrypted file.
+# Only KOF XI has the SHA-256 pair (from our own dumps); the other sets use MAME's SHA-1.
 Chip = namedtuple("Chip", "name offset size crc32 enc_sha256 dec_sha256")
 
 # A known variant of a chip: id (used in file names), SHA-256 of the encrypted file, SHA-256 of the
 # decrypted file, and a label for the warning.
 Variant = namedtuple("Variant", "id enc_sha256 dec_sha256 label")
 
+# chips: (Chip, sha1) pairs; chips[0] is the program chip.
 Game = namedtuple("Game", "id title key fmem1 chips variants")
 
 KOFXI_CHIPS = (
@@ -84,9 +90,27 @@ KOFXI_VARIANTS = (
             "Mad Gear v1.1 fmem1 (modified program; its CRC32 is forged to match the original)"),
 )
 
-GAMES = {
-    "kofxi": Game("kofxi", "THE KING OF FIGHTERS XI", 0xD3, "ax3201p01.fmem1", KOFXI_CHIPS, KOFXI_VARIANTS),
-}
+
+
+def load_games():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "aw_games.json")
+    with open(path) as f:
+        table = json.load(f)["games"]
+    kofxi_sha = {c.name: c for c in KOFXI_CHIPS}
+    games = {}
+    for g in table:
+        chips = []
+        for c in g["chips"]:
+            known = kofxi_sha.get(c["name"]) if g["id"] == "kofxi" else None
+            chips.append((Chip(c["name"], int(c["offset"], 16), int(c["size"], 16), int(c["crc32"], 16),
+                               known.enc_sha256 if known else None, known.dec_sha256 if known else None),
+                          c["sha1"]))
+        games[g["id"]] = Game(g["id"], g["title"], int(g["key"], 16), chips[0][0].name, tuple(chips),
+                              KOFXI_VARIANTS if g["id"] == "kofxi" else ())
+    return games
+
+
+GAMES = load_games()
 
 # ---------------------------------------------------------------------------
 # Atomiswave cartridge cipher (decrypt only)
@@ -173,6 +197,7 @@ class Cipher:
         return out.tobytes()
 
 
+
 # ---------------------------------------------------------------------------
 # Input / output
 # ---------------------------------------------------------------------------
@@ -223,34 +248,41 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def identify(game, chip, data):
-    """Return (problems, variant) for one chip. Only the SHA-256 decides: a CRC32
+def identify(game, chip, sha1, data):
+    """Return (problems, variant) for one chip. Only a SHA decides: a CRC32
     can be forged, so it is shown but never trusted."""
     if len(data) != chip.size:
         return ["size %d, expected %d" % (len(data), chip.size)], None
-    h = sha256(data)
-    if h == chip.enc_sha256:
+    if hashlib.sha1(data).hexdigest() == sha1:
         return [], None
     if chip.name == game.fmem1:
+        h = sha256(data)
         for var in game.variants:
             if h == var.enc_sha256:
                 return [], var
-    return ["SHA-256 %s... is not a known dump (CRC32 %08x)" % (h[:12], crc32(data))], None
+    return ["SHA-1 does not match the MAME dump (CRC32 %08x)" % crc32(data)], None
 
 
 def variant_fmem1(game, var):
     return "%s.%s.dec" % (game.fmem1, var.id) if var else game.fmem1 + ".dec"
 
 
-def write_descriptor(path, title, fmem1_file, flash_file, root, game):
+def write_descriptor(path, game, title, fmem1_file, flash_file, root):
+    roms = "%s/aw/%s/roms" % (root, game.id)
     with open(path, "w", newline="\n") as f:
-        f.write("# %s Atomiswave (packed)\n"
+        f.write("# %s Atomiswave (packed), made by aw_kit.py\n"
                 "mode=packed\n"
+                "game=%s\n"
                 "title=%s\n"
-                "fmem1=%s/aw/%s/roms/%s\n"
-                "rom_dir=%s/aw/%s/roms\n"
-                "flash=%s/aw/%s/%s\n"
-                % (title, title, root, game.id, fmem1_file, root, game.id, root, game.id, flash_file))
+                "fmem1=%s/%s\n"
+                "rom_dir=%s\n" % (title, game.id, title, roms, fmem1_file, roms))
+        for chip, _ in game.chips[1:]:
+            f.write("rom=%s/%s.dec 0x%08X\n" % (roms, chip.name, chip.offset))
+        f.write("flash=%s/aw/%s/%s\n" % (root, game.id, flash_file))
+
+
+def program_ok(dec):
+    return dec[:12] == b"SYSTEM_X_APP"
 
 
 def convert(src_path, out_dir, game_id, ps3_root, check_only):
@@ -262,23 +294,23 @@ def convert(src_path, out_dir, game_id, ps3_root, check_only):
     chips = []
     bad = False
     var_used = None
-    for chip in game.chips:
+    for chip, sha1 in game.chips:
         data = read_chip(src, chip.name)
         if data is None:
-            print("  %-18s MISSING" % chip.name)
+            print("  %-20s MISSING" % chip.name)
             bad = True
             continue
-        problems, var = identify(game, chip, data)
+        problems, var = identify(game, chip, sha1, data)
         note = ""
         if var:
             var_used = var
             note = "  <- WARNING: %s" % var.label
             chip = chip._replace(dec_sha256=var.dec_sha256)
-        print("  %-18s %s%s" % (chip.name, "OK" if not problems else "BAD (" + "; ".join(problems) + ")", note))
+        print("  %-20s %s%s" % (chip.name, "OK" if not problems else "BAD (" + "; ".join(problems) + ")", note))
         bad = bad or bool(problems)
         chips.append((chip, data))
     if bad:
-        return fail("the set is not the original %s dump or a known variant. Use the unmodified MAME set." % game.id)
+        return fail("the set is not the MAME %s dump or a known variant. Use the unmodified MAME set." % game.id)
     if check_only:
         print("input OK" + (" (variant: %s)" % var_used.id if var_used else " (original)"))
         return 0
@@ -288,10 +320,10 @@ def convert(src_path, out_dir, game_id, ps3_root, check_only):
     os.makedirs(roms, exist_ok=True)
     cipher = Cipher(game.key)
     for chip, data in chips:
-        sys.stdout.write("  decrypting %-18s " % chip.name)
+        sys.stdout.write("  decrypting %-20s " % chip.name)
         sys.stdout.flush()
         dec = cipher.decrypt(data, chip.offset)
-        if sha256(dec) != chip.dec_sha256:
+        if (chip.dec_sha256 and sha256(dec) != chip.dec_sha256) or (chip.name == game.fmem1 and not program_ok(dec)):
             print("FAILED")
             return fail("%s decrypted to unexpected data" % chip.name)
         fname = variant_fmem1(game, var_used) if chip.name == game.fmem1 else chip.name + ".dec"
@@ -312,13 +344,21 @@ def convert(src_path, out_dir, game_id, ps3_root, check_only):
     else:
         name, title, flash = game.id, game.title, "aw_flash.bin"
     desc = os.path.join(discs, name + ".aw")
-    write_descriptor(desc, title, variant_fmem1(game, var_used), flash, root, game)
+    write_descriptor(desc, game, title, variant_fmem1(game, var_used), flash, root)
     print("wrote " + desc)
     print("")
     print("Copy to the PS3:")
     print("  %s  ->  %s/aw/" % (os.path.join(out_dir, "aw", game.id), root))
     print("  %s  ->  %s/discs/" % (desc, root))
     return 0
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def verify_kit(kit_dir):
@@ -330,28 +370,34 @@ def verify_kit(kit_dir):
             continue
         found = True
         print("game: %s" % game.id)
-        # the program chip may be the original or any known variant; the mask ROMs are shared
-        wanted = [(variant_fmem1(game, None), game.chips[0].dec_sha256)]
-        wanted += [(variant_fmem1(game, v), v.dec_sha256) for v in game.variants]
-        wanted += [(c.name + ".dec", c.dec_sha256) for c in game.chips[1:]]
-        for fname, want in wanted:
+        # the program chip may be the original or any known variant; the mask ROMs are shared.
+        # Where no SHA-256 of the decrypted chip is known, the size is checked (and the program header).
+        prog = game.chips[0][0]
+        wanted = [(variant_fmem1(game, None), prog.dec_sha256, prog.size)]
+        wanted += [(variant_fmem1(game, v), v.dec_sha256, prog.size) for v in game.variants]
+        wanted += [(c.name + ".dec", c.dec_sha256, c.size) for c, _ in game.chips[1:]]
+        have_prog = False
+        for fname, want, size in wanted:
             path = os.path.join(roms, fname)
             if not os.path.isfile(path):
                 if fname.startswith(game.fmem1):
                     continue  # optional: only the versions you built
-                print("  %-34s MISSING" % fname)
+                print("  %-36s MISSING" % fname)
                 bad = True
                 continue
-            h = hashlib.sha256()
-            with open(path, "rb") as f:
-                for block in iter(lambda: f.read(1 << 20), b""):
-                    h.update(block)
-            ok = h.hexdigest() == want
-            print("  %-34s %s" % (fname, "OK" if ok else "BAD"))
+            if fname.startswith(game.fmem1):
+                have_prog = True
+            if want:
+                ok = file_sha256(path) == want
+            else:
+                ok = os.path.getsize(path) == size
+                if ok and fname.startswith(game.fmem1):
+                    with open(path, "rb") as f:
+                        ok = program_ok(f.read(16))
+            print("  %-36s %s" % (fname, "OK" if ok else "BAD"))
             bad = bad or not ok
-        if not os.path.isfile(os.path.join(roms, variant_fmem1(game, None))) and not any(
-                os.path.isfile(os.path.join(roms, variant_fmem1(game, v))) for v in game.variants):
-            print("  no program chip (fmem1) found")
+        if not have_prog:
+            print("  no program chip (%s) found" % game.fmem1)
             bad = True
     if not found:
         return fail("no kit found under %s/aw/" % kit_dir)
@@ -367,8 +413,13 @@ def main():
                     help="data folder on the PS3, written into the .aw descriptor")
     ap.add_argument("--check", action="store_true", help="only verify the input, write nothing")
     ap.add_argument("--verify-kit", metavar="KIT", help="verify an existing kit folder and exit")
+    ap.add_argument("--list", action="store_true", help="list the supported MAME sets and exit")
     args = ap.parse_args()
 
+    if args.list:
+        for game in GAMES.values():
+            print("%-10s %s" % (game.id, game.title))
+        return 0
     if args.verify_kit:
         return verify_kit(args.verify_kit)
     if not args.input:
